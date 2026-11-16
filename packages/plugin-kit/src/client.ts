@@ -7,12 +7,12 @@
  *
  * Three deliberate adaptations sit on top of the SDK:
  *
- * 1. **Cancellation.** `@tavily/core` 0.7.14 accepts no `AbortSignal` (the
+ * 1. **Cancellation.** `@tavily/core` 1.1.0 accepts no `AbortSignal` (the
  *    symbol appears nowhere in its types or runtime), so every call is raced
  *    against the caller's signal by `withAbort`.
- * 2. **Error classification.** The SDK discards HTTP status codes, throwing a
- *    plain `Error` for every failure. `toTavilyError` recovers what it can
- *    from the message text; see `./errors.ts`.
+ * 2. **Error classification.** `1.1.0` throws `TavilyRequestError` carrying a
+ *    real HTTP `status` and `body`; `toTavilyError` maps those and falls back
+ *    to message heuristics for plain failures. See `./errors.ts`.
  * 3. **Usage accounting.** Every request asks for `includeUsage` so the caller
  *    can record real credit consumption.
  *

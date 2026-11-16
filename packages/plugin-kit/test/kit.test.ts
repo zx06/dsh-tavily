@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TavilyRequestError } from '@tavily/core';
 import { maskApiKey, TavilyClient, TavilyError, toTavilyError } from '../src/client.js';
 import {
   filterEntries,
@@ -83,8 +84,8 @@ test('withAbort rejects an aborted call and never leaks a rejection', async () =
 });
 
 test('toTavilyError recovers classification from the SDK plain-Error message', () => {
-  // @tavily/core discards the HTTP status and throws a plain Error, so these
-  // are the exact shapes the wrapper must still classify correctly.
+  // Network/timeout failures and older SDK releases still arrive as plain
+  // Errors, so these message shapes remain a load-bearing fallback.
   const unauthorized = toTavilyError(new Error('Unauthorized: missing or invalid API key.'), '搜索');
   assert.equal(unauthorized.code, 'invalid_api_key');
   assert.equal(unauthorized.retryable, false);
@@ -118,6 +119,39 @@ test('toTavilyError recovers classification from the SDK plain-Error message', (
   const opaque = toTavilyError(new Error('something entirely unexpected'), '搜索');
   assert.equal(opaque.code, 'unknown');
   assert.equal(opaque.retryable, false);
+});
+
+test('toTavilyError uses the structured TavilyRequestError status and body', () => {
+  const unauthorized = toTavilyError(
+    new TavilyRequestError({
+      message: 'Unauthorized',
+      status: 401,
+      body: { detail: { error: 'missing or invalid API key' } },
+    }),
+    '搜索',
+  );
+  assert.equal(unauthorized.code, 'invalid_api_key');
+  assert.equal(unauthorized.retryable, false);
+  assert.equal(unauthorized.status, 401);
+  assert.match(unauthorized.message, /missing or invalid API key/);
+
+  const rateLimited = toTavilyError(
+    new TavilyRequestError({ message: 'rate limited', status: 429, body: {} }),
+    '搜索',
+  );
+  assert.equal(rateLimited.code, 'rate_limited');
+  assert.equal(rateLimited.retryable, true);
+
+  const quota = toTavilyError(
+    new TavilyRequestError({
+      message: 'quota',
+      status: 432,
+      body: { error: { message: 'plan quota exceeded' } },
+    }),
+    '搜索',
+  );
+  assert.equal(quota.code, 'quota_exhausted');
+  assert.equal(quota.retryable, false);
 });
 
 test('a validation message is classified as bad_request, not an upstream fault', () => {

@@ -49,7 +49,7 @@ function normalizeUrls(urls, maxItems = 20) {
 }
 
 // packages/plugin-kit/dist/errors.js
-import { TavilyKeylessLimitError } from "@tavily/core";
+import { TavilyKeylessLimitError, TavilyRequestError } from "@tavily/core";
 var TAVILY_API_BASE = "https://api.tavily.com";
 var TAVILY_DASHBOARD_URL = "https://app.tavily.com/home";
 var CONFIG_LOCATION = "\u63D2\u4EF6\u7BA1\u7406\u5668 \u2192 @zx06/tavily \u8BE6\u60C5\u9875";
@@ -149,7 +149,10 @@ function toTavilyError(error, label) {
   if (error instanceof TavilyKeylessLimitError) {
     const retry = error.retryAfter !== null && error.retryAfter > 0 ? `\u8BF7\u7B49\u5F85\u7EA6 ${error.retryAfter} \u79D2\uFF0C\u6216` : "";
     const bonus = error.bonusEligible ? "\uFF08\u8BE5\u8D26\u53F7\u53EF\u9886\u53D6\u514D\u8D39\u989D\u5EA6\uFF09" : "";
-    return new TavilyError("keyless_limit", `Tavily \u514D\u5BC6\u989D\u5EA6\u5DF2\u7528\u5C3D\uFF08${error.capType}\uFF09${bonus}\u3002${retry}\u524D\u5F80${CONFIG_LOCATION}\u914D\u7F6E API Key \u4EE5\u83B7\u5F97\u7A33\u5B9A\u989D\u5EA6\u3002`, false);
+    return new TavilyError("keyless_limit", `Tavily \u514D\u5BC6\u989D\u5EA6\u5DF2\u7528\u5C3D\uFF08${error.capType}\uFF09${bonus}\u3002${retry}\u524D\u5F80${CONFIG_LOCATION}\u914D\u7F6E API Key \u4EE5\u83B7\u5F97\u7A33\u5B9A\u989D\u5EA6\u3002`, false, error.status);
+  }
+  if (error instanceof TavilyRequestError) {
+    return mapStatus(error.status, errorDetail(error.body), label);
   }
   const err = error ?? {};
   const status = err.response?.status;

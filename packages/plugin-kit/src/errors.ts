@@ -2,17 +2,19 @@
  * Tavily error taxonomy plus the translation layer that turns failures into
  * user-facing Chinese messages.
  *
- * Why this module exists as its own layer: `@tavily/core` funnels every HTTP
- * failure through one `handleRequestError` helper that throws a PLAIN `Error`
- * and drops the response entirely — no `.response`, no `.status`, no `.code`.
- * A 401 therefore arrives indistinguishable from a network fault, and the
- * naive mapping reports "网络请求失败，请检查网络后重试" for a mistyped key.
+ * Why this module exists as its own layer: `@tavily/core` used to funnel every
+ * HTTP failure through one helper that threw a PLAIN `Error` and dropped the
+ * response entirely — no `.response`, no `.status`, no `.code`. A 401 therefore
+ * arrived indistinguishable from a network fault, and the naive mapping reports
+ * "网络请求失败，请检查网络后重试" for a mistyped key.
  *
- * We cannot recover the status the SDK discarded, so the mapping is layered:
+ * The SDK's 1.1.0 line adds `TavilyRequestError` with `status` and `body`, but
+ * network/timeout failures still arrive as plain errors and older SDK releases
+ * only expose message text. The mapping is layered:
  *
- * 1. A structured match when the failure still carries machine facts: the
- *    SDK's exported `TavilyKeylessLimitError`, or an axios-style `.response`
- *    (our own `/usage` call and any future direct fetch keep this path).
+ * 1. A structured match when the failure carries machine facts:
+ *    `TavilyKeylessLimitError`, `TavilyRequestError`, or an axios-style
+ *    `.response` (our own `/usage` call and any future direct fetch keep this path).
  * 2. A text heuristic over the message the SDK forwards verbatim from Tavily
  *    (`"Unauthorized: ..."`, `"429 Error: ..."`, `"Request timed out..."`).
  * 3. `unknown` — never silently reclassified as retryable network trouble.
@@ -24,7 +26,7 @@
  * @module errors
  */
 
-import { TavilyKeylessLimitError } from '@tavily/core';
+import { TavilyKeylessLimitError, TavilyRequestError } from '@tavily/core';
 
 export const TAVILY_API_BASE = 'https://api.tavily.com';
 export const TAVILY_DASHBOARD_URL = 'https://app.tavily.com/home';
@@ -255,7 +257,14 @@ export function toTavilyError(error: unknown, label: string): TavilyError {
       'keyless_limit',
       `Tavily 免密额度已用尽（${error.capType}）${bonus}。${retry}前往${CONFIG_LOCATION}配置 API Key 以获得稳定额度。`,
       false,
+      error.status,
     );
+  }
+
+  // 1.1.0+ carries the HTTP status/body structurally; trust it before the
+  // message heuristics below, which remain for plain/legacy errors.
+  if (error instanceof TavilyRequestError) {
+    return mapStatus(error.status, errorDetail(error.body), label);
   }
 
   const err = (error ?? {}) as AxiosLikeError;
@@ -283,7 +292,7 @@ export function toTavilyError(error: unknown, label: string): TavilyError {
 /**
  * Race an SDK call against caller cancellation.
  *
- * `@tavily/core` accepts no `AbortSignal` (verified against 0.7.14: the symbol
+ * `@tavily/core` accepts no `AbortSignal` (verified against 1.1.0: the symbol
  * appears nowhere in its types or runtime), yet `ctx.web` providers must honor
  * cancellation. The race settles the caller immediately; the settlement
  * handlers stay attached so a later rejection from the abandoned request
