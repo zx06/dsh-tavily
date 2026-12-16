@@ -25,18 +25,19 @@ dsh plugin --profile web add github:zx06/dsh-tavily
 
 ### DSH 版本要求
 
-`peerDependencies` 里四个 DSH seam 包声明为 `^0.2.2-rc.2`。DSH 启动时会拿运行时
+`peerDependencies` 里四个 DSH seam 包声明为 `^0.3.0-rc.2`。DSH 启动时会拿运行时
 版本逐个比对这几个范围（`@deepseek-ai/cordis` 不是 DSH 包，不参与），不匹配就整包
-拒绝加载。写成范围而不是精确版本是有意的：同一 `0.2.2` 预发布系列（rc.3…）共用同一
+拒绝加载。写成范围而不是精确版本是有意的：同一 `0.3.0` 预发布系列（rc.3…）共用同一
 套 seam 接口，精确锁会让每个 rc 都拒绝一次，而代码一行都不用改——0.4.1 就是这么被
 拒的。
 
-DSH 比较 peer 范围时启用 semver 的 `includePrerelease`，所以 `^0.2.2-rc.2` 同时覆盖
-`0.2.2-rc.2`、`0.2.2-rc.3` 和最终 `0.2.2`；0.3.0 的预发布才需要重新发版。这里没有
+DSH 比较 peer 范围时启用 semver 的 `includePrerelease`，所以 `^0.3.0-rc.2` 同时覆盖
+`0.3.0-rc.2` 以及同系列后续预发布和最终 `0.3.0`；0.4.0 的预发布才需要重新发版。这里没有
 声明 `engines.dsh`：一旦声明，DSH 只按它判断并忽略所有 peer 范围，等于悄悄放弃逐
 seam 的检查。
 
-DSH 0.2.2 要求 Node.js `>=24.9.0`，因此插件的 `engines.node` 同步为 `>=24.9.0`。
+DSH 0.3.0 要求 Node.js `^24.22.3 || >=26.13.1`，因此插件的 `engines.node` 同步为
+`^24.22.3 || >=26.13.1`。
 
 ## 功能
 
@@ -129,7 +130,7 @@ pnpm install     # 安装依赖（含私有的 @dsh-plugins/plugin-kit workspace
 pnpm build       # 先 tsc 构建 kit，再出类型声明，最后 esbuild 打包 dist/host.js
 pnpm typecheck   # 类型检查
 pnpm lint        # 语法检查（node --check）
-pnpm test        # 单测（111 个：插件 95 + kit 16，全部离线，不打真网）
+pnpm test        # 单测（113 个：插件 96 + kit 17，全部离线，不打真网）
 ```
 
 ### 为什么 `dist/host.js` 是提交进仓库的

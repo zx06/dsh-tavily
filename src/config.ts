@@ -1,7 +1,7 @@
 /**
  * Plugin configuration schema and its projection into per-call options.
  *
- * This is the current DSH 0.2.2 shape: a schemastery `Config` exported from the Host
+ * This is the current DSH 0.3.0 shape: a schemastery `Config` exported from the Host
  * half. The Loader validates it, DSH derives a settings form from it
  * (`autoGenerate`), and `apply` receives it as the second argument.
  *
