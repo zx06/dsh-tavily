@@ -25,18 +25,18 @@ dsh plugin --profile web add github:zx06/dsh-tavily
 
 ### DSH 版本要求
 
-`peerDependencies` 里四个 DSH seam 包声明为 `^0.3.0-rc.2`。DSH 启动时会拿运行时
+`peerDependencies` 里四个 DSH seam 包声明为 `^0.4.0-rc.1`。DSH 启动时会拿运行时
 版本逐个比对这几个范围（`@deepseek-ai/cordis` 不是 DSH 包，不参与），不匹配就整包
-拒绝加载。写成范围而不是精确版本是有意的：同一 `0.3.0` 预发布系列（rc.3…）共用同一
+拒绝加载。写成范围而不是精确版本是有意的：同一 `0.4.0` 预发布系列（rc.2…）共用同一
 套 seam 接口，精确锁会让每个 rc 都拒绝一次，而代码一行都不用改——0.4.1 就是这么被
 拒的。
 
-DSH 比较 peer 范围时启用 semver 的 `includePrerelease`，所以 `^0.3.0-rc.2` 同时覆盖
-`0.3.0-rc.2` 以及同系列后续预发布和最终 `0.3.0`；0.4.0 的预发布才需要重新发版。这里没有
+DSH 比较 peer 范围时启用 semver 的 `includePrerelease`，所以 `^0.4.0-rc.1` 同时覆盖
+`0.4.0-rc.1` 以及同系列后续预发布和最终 `0.4.0`；0.5.0 的预发布才需要重新发版。这里没有
 声明 `engines.dsh`：一旦声明，DSH 只按它判断并忽略所有 peer 范围，等于悄悄放弃逐
 seam 的检查。
 
-DSH 0.3.0 要求 Node.js `^24.22.3 || >=26.13.1`，因此插件的 `engines.node` 同步为
+DSH 0.4.0 要求 Node.js `^24.22.3 || >=26.13.1`，因此插件的 `engines.node` 同步为
 `^24.22.3 || >=26.13.1`。
 
 ## 功能

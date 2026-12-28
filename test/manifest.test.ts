@@ -121,12 +121,12 @@ test('the installed SDK matches the declared floor', () => {
 test('the cordis peer is the one version range the runtime ships', () => {
   // DSH's admission check ignores non-DSH packages, so this range is only a
   // resolution constraint; it must still track the runtime's own cordis, which
-  // 0.3.0-rc.2 ships as ~4.2.0.
-  assert.equal(manifest.peerDependencies?.[CORDIS_PEER], '~4.2.0');
+  // 0.4.0-rc.1 ships as ~4.3.0.
+  assert.equal(manifest.peerDependencies?.[CORDIS_PEER], '~4.3.0');
 });
 
-test('node engine tracks the DSH 0.3.0 runtime floor', () => {
-  // DSH 0.3.0 requires Node.js 24.22.3+ in the 24.x line, or 26.13.1+.
+test('node engine tracks the DSH 0.4.0 runtime floor', () => {
+  // DSH 0.4.0 requires Node.js 24.22.3+ in the 24.x line, or 26.13.1+.
   assert.equal(manifest.engines?.node, '^24.22.3 || >=26.13.1');
 });
 
